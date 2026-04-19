@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SalesOS — Sales Management</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'DM Sans', sans-serif; }
+  .mono { font-family: 'DM Mono', monospace; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .nav-item { transition: background 0.15s, color 0.15s; }
+  .nav-item.active { background: #f3f4f6; color: #111827; font-weight: 500; }
+  .nav-item:not(.active):hover { background: #f9fafb; }
+  .sidebar-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; cursor: pointer; }
+  .table-row:hover td { background: #fafafa; }
+  .fade-in { animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+  select, input, textarea { outline: none; }
+  select:focus, input:focus { border-color: #9ca3af !important; }
+  .btn-primary { background: #111827; color: #fff; }
+  .btn-primary:hover { background: #1f2937; }
+  .badge-done { background: #ecfdf5; color: #065f46; }
+  .badge-pend { background: #fffbeb; color: #92400e; }
+  .badge-draft { background: #f3f4f6; color: #4b5563; }
+  .stat-up { color: #059669; }
+  .stat-down { color: #dc2626; }
+  .product-card:hover { border-color: #d1d5db; }
+  .customer-row:hover td { background: #fafafa; }
+  .chart-bar { transition: opacity 0.2s; }
+  .chart-bar:hover { opacity: 0.75; }
+  .delete-btn:hover { background: #fef2f2; color: #dc2626; border-color: #fca5a5; }
+  .edit-btn:hover { background: #f0fdf4; color: #16a34a; border-color: #86efac; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #111827; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 999; opacity: 0; transform: translateY(10px); transition: all 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body class="bg-white text-gray-900">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- APP SHELL -->
+<div class="flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="w-56 border-r border-gray-100 flex flex-col flex-shrink-0 bg-white">
+    <div class="px-5 py-5 border-b border-gray-100">
+      <div class="text-base font-semibold text-gray-900 tracking-tight">SalesOS</div>
+      <div class="text-xs text-gray-400 mt-0.5">Business Dashboard</div>
+    </div>
+    <nav class="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
+      <div class="nav-item active flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('dashboard', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('sales', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Sales
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('newsale', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        New Sale
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('products', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        Products
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('customers', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Customers
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('reports', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+        Reports
+      </div>
+      <div class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-600" onclick="showPage('settings', this)">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </div>
+    </nav>
+    <div class="px-4 py-4 border-t border-gray-100">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs font-medium flex-shrink-0">RS</div>
+        <div>
+          <div class="text-sm font-medium text-gray-800">Raj Sharma</div>
+          <div class="text-xs text-gray-400">Admin</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- TOPBAR -->
+    <header class="h-14 border-b border-gray-100 flex items-center px-6 gap-4 flex-shrink-0 bg-white">
+      <div class="relative flex-1 max-w-sm">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search sales, products, customers..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-700 placeholder-gray-400" id="globalSearch" oninput="globalSearchFn(this.value)">
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <span class="text-xs text-gray-400 mono" id="todayDate"></span>
+        <button class="btn-primary px-4 py-2 rounded-lg text-sm font-medium transition-colors" onclick="showPage('newsale', document.querySelector('.nav-item:nth-child(3)'))">+ New Sale</button>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <main class="flex-1 overflow-y-auto bg-white">
+
+      <!-- ============ DASHBOARD ============ -->
+      <div class="page active fade-in" id="page-dashboard">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-xl font-semibold text-gray-900">Dashboard</h1>
+              <p class="text-sm text-gray-400 mt-0.5">Welcome back, Raj</p>
+            </div>
+            <div class="text-xs text-gray-400 mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100" id="dashDate"></div>
+          </div>
+
+          <!-- METRICS -->
+          <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="border border-gray-100 rounded-xl p-5 bg-white">
+              <div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">Sales today</div>
+              <div class="text-2xl font-semibold text-gray-900 mono" id="dash-today">₹0</div>
+              <div class="text-xs stat-up mt-1.5 font-medium" id="dash-today-pct">+0%</div>
+            </div>
+            <div class="border border-gray-100 rounded-xl p-5 bg-white">
+              <div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">This month</div>
+              <div class="text-2xl font-semibold text-gray-900 mono" id="dash-month">₹0</div>
+              <div class="text-xs stat-up mt-1.5 font-medium">vs last month</div>
+            </div>
+            <div class="border border-gray-100 rounded-xl p-5 bg-white">
+              <div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">Total orders</div>
+              <div class="text-2xl font-semibold text-gray-900 mono" id="dash-orders">0</div>
+              <div class="text-xs text-gray-400 mt-1.5">All time</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-4 mb-6">
+            <!-- BAR CHART -->
+            <div class="col-span-3 border border-gray-100 rounded-xl p-5 bg-white">
+              <div class="text-xs text-gray-400 uppercase tracking-widest mb-4">Sales — last 7 days</div>
+              <div class="flex items-end gap-2 h-28" id="dashChart"></div>
+              <div class="flex gap-2 mt-1" id="dashChartLabels"></div>
+            </div>
+            <!-- RECENT SALES -->
+            <div class="col-span-2 border border-gray-100 rounded-xl p-5 bg-white">
+              <div class="text-xs text-gray-400 uppercase tracking-widest mb-3">Recent sales</div>
+              <div id="recentSalesList" class="space-y-0 divide-y divide-gray-50"></div>
+            </div>
+          </div>
+
+          <!-- TOP PRODUCTS -->
+          <div class="border border-gray-100 rounded-xl bg-white overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-50">
+              <div class="text-xs text-gray-400 uppercase tracking-widest">Top products</div>
+            </div>
+            <table class="w-full text-sm">
+              <thead><tr class="border-b border-gray-50">
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal uppercase tracking-widest">Product</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal uppercase tracking-widest">Units sold</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal uppercase tracking-widest">Revenue</th>
+              </tr></thead>
+              <tbody id="topProductsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SALES LIST ============ -->
+      <div class="page fade-in" id="page-sales">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h1 class="text-xl font-semibold text-gray-900">Sales</h1>
+            <button class="btn-primary px-4 py-2 rounded-lg text-sm font-medium" onclick="showPage('newsale', document.querySelector('.nav-item:nth-child(3)'))">+ New Sale</button>
+          </div>
+          <!-- FILTERS -->
+          <div class="flex gap-2 mb-4 flex-wrap items-center">
+            <button class="filter-chip active-chip px-3 py-1.5 rounded-full text-xs border border-gray-200 text-gray-600 hover:border-gray-400 transition-colors" onclick="filterSales('all', this)">All</button>
+            <button class="filter-chip px-3 py-1.5 rounded-full text-xs border border-gray-200 text-gray-600 hover:border-gray-400 transition-colors" onclick="filterSales('done', this)">Done</button>
+            <button class="filter-chip px-3 py-1.5 rounded-full text-xs border border-gray-200 text-gray-600 hover:border-gray-400 transition-colors" onclick="filterSales('pending', this)">Pending</button>
+            <div class="relative ml-auto">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input type="text" placeholder="Search..." class="pl-8 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg text-gray-700 placeholder-gray-400 w-40" oninput="searchSales(this.value)">
+            </div>
+          </div>
+          <div class="border border-gray-100 rounded-xl overflow-hidden">
+            <table class="w-full text-sm">
+              <thead><tr class="border-b border-gray-100 bg-gray-50/60">
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Order</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Date</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Customer</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Items</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Amount</th>
+                <th class="text-center py-3 px-5 text-xs text-gray-400 font-normal">Status</th>
+                <th class="py-3 px-5"></th>
+              </tr></thead>
+              <tbody id="salesTable"></tbody>
+            </table>
+            <div id="salesEmpty" class="hidden py-16 text-center text-sm text-gray-400">No sales found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ NEW SALE ============ -->
+      <div class="page fade-in" id="page-newsale">
+        <div class="p-6 max-w-3xl">
+          <h1 class="text-xl font-semibold text-gray-900 mb-1">New Sale</h1>
+          <p class="text-sm text-gray-400 mb-6">Fill in the details to record a sale</p>
+
+          <div class="grid grid-cols-2 gap-4 mb-6">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-widest">Customer</label>
+              <select class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700 bg-white" id="newSaleCustomer">
+                <option value="">Select customer...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-widest">Date</label>
+              <input type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700 bg-white" id="newSaleDate">
+            </div>
+          </div>
+
+          <!-- ITEMS TABLE -->
+          <div class="border border-gray-100 rounded-xl overflow-hidden mb-4">
+            <div class="bg-gray-50/60 px-5 py-3 border-b border-gray-100">
+              <span class="text-xs text-gray-400 uppercase tracking-widest">Line items</span>
+            </div>
+            <table class="w-full text-sm">
+              <thead><tr class="border-b border-gray-100">
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Product</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal w-24">Qty</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal w-32">Unit price</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal w-32">Total</th>
+                <th class="py-3 px-5 w-12"></th>
+              </tr></thead>
+              <tbody id="newSaleItems"></tbody>
+            </table>
+          </div>
+          <button onclick="addLineItem()" class="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition-colors mb-6 px-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+            Add product
+          </button>
+
+          <div class="border-t border-gray-100 pt-5 flex items-center justify-between">
+            <div>
+              <span class="text-sm text-gray-400">Total amount</span>
+              <div class="text-2xl font-semibold text-gray-900 mono mt-0.5" id="newSaleTotal">₹0</div>
+            </div>
+            <div class="flex gap-3">
+              <button onclick="showPage('sales', document.querySelector('.nav-item:nth-child(2)'))" class="px-5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+              <button onclick="saveSale()" class="btn-primary px-6 py-2.5 rounded-lg text-sm font-medium transition-colors">Save Sale</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PRODUCTS ============ -->
+      <div class="page fade-in" id="page-products">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h1 class="text-xl font-semibold text-gray-900">Products</h1>
+            <button class="btn-primary px-4 py-2 rounded-lg text-sm font-medium" onclick="openAddProduct()">+ Add Product</button>
+          </div>
+          <div class="relative mb-5 max-w-xs">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search products..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-700 placeholder-gray-400" oninput="searchProducts(this.value)">
+          </div>
+          <div class="grid grid-cols-3 gap-3" id="productsGrid"></div>
+          <div id="productsEmpty" class="hidden py-16 text-center text-sm text-gray-400">No products found</div>
+        </div>
+      </div>
+
+      <!-- ============ CUSTOMERS ============ -->
+      <div class="page fade-in" id="page-customers">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h1 class="text-xl font-semibold text-gray-900">Customers</h1>
+            <button class="btn-primary px-4 py-2 rounded-lg text-sm font-medium" onclick="openAddCustomer()">+ Add Customer</button>
+          </div>
+          <div class="relative mb-5 max-w-xs">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search customers..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-700 placeholder-gray-400" oninput="searchCustomers(this.value)">
+          </div>
+          <div class="border border-gray-100 rounded-xl overflow-hidden">
+            <table class="w-full text-sm">
+              <thead><tr class="border-b border-gray-100 bg-gray-50/60">
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Name</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Contact</th>
+                <th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Email</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Total purchased</th>
+                <th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Orders</th>
+                <th class="py-3 px-5"></th>
+              </tr></thead>
+              <tbody id="customersTable"></tbody>
+            </table>
+            <div id="customersEmpty" class="hidden py-16 text-center text-sm text-gray-400">No customers found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ REPORTS ============ -->
+      <div class="page fade-in" id="page-reports">
+        <div class="p-6">
+          <h1 class="text-xl font-semibold text-gray-900 mb-1">Reports</h1>
+          <p class="text-sm text-gray-400 mb-6">Generate and export your business reports</p>
+
+          <div class="border border-gray-100 rounded-xl p-5 mb-5 bg-white">
+            <div class="grid grid-cols-4 gap-4 items-end">
+              <div>
+                <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Start date</label>
+                <input type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="reportStart">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">End date</label>
+                <input type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="reportEnd">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Report type</label>
+                <select class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700 bg-white" id="reportType" onchange="generateReport()">
+                  <option value="sales">Sales</option>
+                  <option value="products">Products</option>
+                  <option value="customers">Customers</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="generateReport()" class="btn-primary flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors">Generate</button>
+                <button onclick="exportCSV()" class="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors whitespace-nowrap">Export CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- REPORT SUMMARY METRICS -->
+          <div class="grid grid-cols-3 gap-3 mb-5" id="reportMetrics"></div>
+
+          <div class="border border-gray-100 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+              <div class="text-xs text-gray-400 uppercase tracking-widest">Results</div>
+              <div class="text-xs text-gray-400" id="reportMeta"></div>
+            </div>
+            <table class="w-full text-sm">
+              <thead id="reportTableHead"></thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+            <div id="reportEmpty" class="hidden py-16 text-center text-sm text-gray-400">Select dates and generate a report</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SETTINGS ============ -->
+      <div class="page fade-in" id="page-settings">
+        <div class="p-6 max-w-xl">
+          <h1 class="text-xl font-semibold text-gray-900 mb-6">Settings</h1>
+          <div class="border border-gray-100 rounded-xl overflow-hidden mb-4">
+            <div class="px-5 py-3 bg-gray-50/60 border-b border-gray-100">
+              <span class="text-xs text-gray-400 uppercase tracking-widest">User info</span>
+            </div>
+            <div class="divide-y divide-gray-50">
+              <div class="flex items-center justify-between px-5 py-4">
+                <span class="text-sm text-gray-500">Name</span>
+                <span class="text-sm font-medium text-gray-800">Raj Sharma</span>
+              </div>
+              <div class="flex items-center justify-between px-5 py-4">
+                <span class="text-sm text-gray-500">Email</span>
+                <span class="text-sm font-medium text-gray-800">raj@company.com</span>
+              </div>
+              <div class="flex items-center justify-between px-5 py-4">
+                <span class="text-sm text-gray-500">Role</span>
+                <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full font-medium">Admin</span>
+              </div>
+            </div>
+          </div>
+          <div class="border border-gray-100 rounded-xl overflow-hidden mb-4">
+            <div class="px-5 py-3 bg-gray-50/60 border-b border-gray-100">
+              <span class="text-xs text-gray-400 uppercase tracking-widest">Business info</span>
+            </div>
+            <div class="p-5 space-y-4">
+              <div>
+                <label class="block text-xs text-gray-400 mb-1.5">Business name</label>
+                <input type="text" value="My Business" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1.5">Currency</label>
+                <select class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700 bg-white">
+                  <option>₹ INR</option>
+                  <option>$ USD</option>
+                  <option>€ EUR</option>
+                </select>
+              </div>
+              <button onclick="showToast('Settings saved!')" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-medium">Save changes</button>
+            </div>
+          </div>
+          <div class="border border-gray-100 rounded-xl overflow-hidden">
+            <div class="px-5 py-3 bg-gray-50/60 border-b border-gray-100">
+              <span class="text-xs text-gray-400 uppercase tracking-widest">Account</span>
+            </div>
+            <div class="p-5 flex gap-3">
+              <button onclick="showToast('Password reset email sent!')" class="px-5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Change password</button>
+              <button class="px-5 py-2.5 border border-red-200 text-red-500 rounded-lg text-sm hover:bg-red-50 transition-colors">Log out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL: Add/Edit Product -->
+<div class="modal-bg" id="productModal">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-5" id="productModalTitle">Add Product</h2>
+    <input type="hidden" id="editProductId">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Product name</label>
+        <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="productName" placeholder="e.g. Blue Ballpoint Pens">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Price (₹)</label>
+          <input type="number" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="productPrice" placeholder="0" min="0">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Category</label>
+          <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="productCategory" placeholder="e.g. Stationery">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Stock</label>
+        <input type="number" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="productStock" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="closeModal('productModal')" class="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+      <button onclick="saveProduct()" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-medium">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Customer -->
+<div class="modal-bg" id="customerModal">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-5" id="customerModalTitle">Add Customer</h2>
+    <input type="hidden" id="editCustomerId">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Full name</label>
+        <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="customerName" placeholder="John Doe">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Phone</label>
+        <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="customerPhone" placeholder="98100 00000">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-widest">Email</label>
+        <input type="email" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-700" id="customerEmail" placeholder="john@example.com">
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="closeModal('customerModal')" class="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+      <button onclick="saveCustomer()" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-medium">Save Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: View Sale -->
+<div class="modal-bg" id="saleViewModal">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-base font-semibold text-gray-900" id="saleViewTitle">Sale Details</h2>
+      <button onclick="closeModal('saleViewModal')" class="text-gray-400 hover:text-gray-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="saleViewContent"></div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="printSale()" class="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Print</button>
+      <button onclick="closeModal('saleViewModal')" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-medium">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Confirm Delete -->
+<div class="modal-bg" id="deleteModal">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6 text-center">
+    <div class="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+      <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v6M14 11v6"/></svg>
+    </div>
+    <h2 class="text-base font-semibold text-gray-900 mb-2">Delete item?</h2>
+    <p class="text-sm text-gray-400 mb-6" id="deleteModalMsg">This action cannot be undone.</p>
+    <div class="flex gap-3">
+      <button onclick="closeModal('deleteModal')" class="flex-1 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+      <button onclick="confirmDelete()" class="flex-1 py-2.5 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DATA STORE ==========
+let db = {
+  products: [
+    { id: 'p1', name: 'Blue Ballpoint Pens (50pk)', price: 500, category: 'Stationery', stock: 200 },
+    { id: 'p2', name: 'A4 Notebooks', price: 500, category: 'Stationery', stock: 150 },
+    { id: 'p3', name: 'Stapler Set', price: 500, category: 'Office Supplies', stock: 80 },
+    { id: 'p4', name: 'Whiteboard Markers (6pk)', price: 180, category: 'Stationery', stock: 120 },
+    { id: 'p5', name: 'Lever Arch File', price: 220, category: 'Filing', stock: 60 },
+    { id: 'p6', name: 'Sticky Notes (6pk)', price: 150, category: 'Stationery', stock: 300 },
+  ],
+  customers: [
+    { id: 'c1', name: 'John D.', phone: '98100 00001', email: 'john@example.com' },
+    { id: 'c2', name: 'Priya M.', phone: '98100 00002', email: 'priya@example.com' },
+    { id: 'c3', name: 'Arun K.', phone: '98100 00003', email: 'arun@example.com' },
+    { id: 'c4', name: 'Sara T.', phone: '98100 00004', email: 'sara@example.com' },
+    { id: 'c5', name: 'Dev R.', phone: '98100 00005', email: 'dev@example.com' },
+    { id: 'c6', name: 'Meera S.', phone: '98100 00006', email: 'meera@example.com' },
+  ],
+  sales: [
+    { id: 's1', customerId: 'c1', date: '2026-04-19', items: [{productId:'p1',name:'Blue Ballpoint Pens (50pk)',qty:5,price:500},{productId:'p2',name:'A4 Notebooks',qty:3,price:500}], total: 4000, status: 'done' },
+    { id: 's2', customerId: 'c2', date: '2026-04-19', items: [{productId:'p3',name:'Stapler Set',qty:2,price:500}], total: 1000, status: 'done' },
+    { id: 's3', customerId: 'c4', date: '2026-04-18', items: [{productId:'p4',name:'Whiteboard Markers (6pk)',qty:4,price:180}], total: 720, status: 'pending' },
+    { id: 's4', customerId: 'c3', date: '2026-04-18', items: [{productId:'p1',name:'Blue Ballpoint Pens (50pk)',qty:10,price:500},{productId:'p5',name:'Lever Arch File',qty:5,price:220}], total: 6100, status: 'done' },
+    { id: 's5', customerId: 'c5', date: '2026-04-17', items: [{productId:'p2',name:'A4 Notebooks',qty:8,price:500}], total: 4000, status: 'done' },
+    { id: 's6', customerId: 'c6', date: '2026-04-17', items: [{productId:'p6',name:'Sticky Notes (6pk)',qty:3,price:150}], total: 450, status: 'done' },
+    { id: 's7', customerId: 'c1', date: '2026-04-16', items: [{productId:'p3',name:'Stapler Set',qty:1,price:500}], total: 500, status: 'done' },
+    { id: 's8', customerId: 'c2', date: '2026-04-15', items: [{productId:'p1',name:'Blue Ballpoint Pens (50pk)',qty:6,price:500},{productId:'p4',name:'Whiteboard Markers (6pk)',qty:2,price:180}], total: 3360, status: 'done' },
+  ]
+};
+
+let nextId = { p: 10, c: 10, s: 10 };
+let pendingDelete = null;
+let currentSaleFilter = 'all';
+let currentSaleSearch = '';
+
+// ========== UTILS ==========
+function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function fmtDate(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }); }
+function uid(prefix) { return prefix + (++nextId[prefix.charAt(0)]); }
+function getCustomer(id) { return db.customers.find(c => c.id === id) || { name: 'Unknown' }; }
+function getProduct(id) { return db.products.find(p => p.id === id); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ========== NAV ==========
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) { page.classList.add('active'); page.classList.remove('fade-in'); void page.offsetWidth; page.classList.add('fade-in'); }
+  if (el) el.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'sales') renderSales();
+  if (name === 'products') renderProducts();
+  if (name === 'customers') renderCustomers();
+  if (name === 'newsale') initNewSale();
+  if (name === 'reports') initReports();
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  const today = new Date().toISOString().split('T')[0];
+  const todaySales = db.sales.filter(s => s.date === today);
+  const todayTotal = todaySales.reduce((a, s) => a + s.total, 0);
+  const monthTotal = db.sales.filter(s => s.date.startsWith('2026-04')).reduce((a, s) => a + s.total, 0);
+  document.getElementById('dash-today').textContent = fmt(todayTotal);
+  document.getElementById('dash-month').textContent = fmt(monthTotal);
+  document.getElementById('dash-orders').textContent = db.sales.length;
+  document.getElementById('dash-today-pct').textContent = db.sales.length > 0 ? '+' + todaySales.length + ' orders today' : 'No orders today';
+
+  // Chart
+  const days7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const label = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+    const total = db.sales.filter(s => s.date === ds).reduce((a, s) => a + s.total, 0);
+    days7.push({ label, total, ds });
+  }
+  const maxV = Math.max(...days7.map(d => d.total), 1);
+  const chartEl = document.getElementById('dashChart');
+  const lblEl = document.getElementById('dashChartLabels');
+  chartEl.innerHTML = '';
+  lblEl.innerHTML = '';
+  days7.forEach((d, i) => {
+    const pct = Math.max((d.total / maxV) * 100, 4);
+    const isToday = d.ds === today;
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar flex-1 rounded-t-md cursor-pointer';
+    bar.style.height = pct + '%';
+    bar.style.background = isToday ? '#111827' : '#e5e7eb';
+    bar.title = d.label + ': ' + fmt(d.total);
+    chartEl.appendChild(bar);
+    const lbl = document.createElement('div');
+    lbl.className = 'flex-1 text-center text-xs text-gray-400 mono';
+    lbl.textContent = d.label;
+    lblEl.appendChild(lbl);
+  });
+
+  // Recent sales
+  const recentEl = document.getElementById('recentSalesList');
+  const recents = [...db.sales].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  recentEl.innerHTML = recents.map(s => {
+    const cust = getCustomer(s.customerId);
+    const dot = s.status === 'done' ? 'bg-emerald-400' : 'bg-amber-400';
+    return `<div class="flex items-center py-2 border-b border-gray-50 last:border-0 gap-2">
+      <div class="w-2 h-2 rounded-full ${dot} flex-shrink-0"></div>
+      <span class="flex-1 text-sm text-gray-700 truncate">${cust.name}</span>
+      <span class="text-sm font-medium text-gray-900 mono">${fmt(s.total)}</span>
+    </div>`;
+  }).join('');
+
+  // Top products
+  const prodTotals = {};
+  db.sales.forEach(s => s.items.forEach(it => {
+    if (!prodTotals[it.productId]) prodTotals[it.productId] = { name: it.name, units: 0, revenue: 0 };
+    prodTotals[it.productId].units += it.qty;
+    prodTotals[it.productId].revenue += it.qty * it.price;
+  }));
+  const sorted = Object.values(prodTotals).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+  document.getElementById('topProductsTable').innerHTML = sorted.map(p =>
+    `<tr class="table-row border-b border-gray-50 last:border-0">
+      <td class="py-3.5 px-5 text-gray-700">${p.name}</td>
+      <td class="py-3.5 px-5 text-gray-500 mono">${p.units}</td>
+      <td class="py-3.5 px-5 text-gray-900 font-medium mono text-right">${fmt(p.revenue)}</td>
+    </tr>`
+  ).join('') || '<tr><td colspan="3" class="py-8 text-center text-gray-400 text-sm">No sales yet</td></tr>';
+}
+
+// ========== SALES LIST ==========
+function renderSales(data) {
+  let sales = data || db.sales;
+  if (currentSaleFilter !== 'all') sales = sales.filter(s => s.status === currentSaleFilter);
+  if (currentSaleSearch) {
+    const q = currentSaleSearch.toLowerCase();
+    sales = sales.filter(s => {
+      const c = getCustomer(s.customerId);
+      return c.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
+    });
+  }
+  sales = [...sales].sort((a, b) => b.date.localeCompare(a.date));
+  const tbody = document.getElementById('salesTable');
+  const empty = document.getElementById('salesEmpty');
+  if (!sales.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  tbody.innerHTML = sales.map(s => {
+    const cust = getCustomer(s.customerId);
+    const badgeCls = s.status === 'done' ? 'badge-done' : 'badge-pend';
+    const badgeLabel = s.status === 'done' ? 'Done' : 'Pending';
+    return `<tr class="table-row border-b border-gray-50 last:border-0">
+      <td class="py-3.5 px-5 mono text-gray-400 text-xs">#${s.id.toUpperCase()}</td>
+      <td class="py-3.5 px-5 text-gray-500 text-sm">${fmtDate(s.date)}</td>
+      <td class="py-3.5 px-5 text-gray-800 font-medium">${cust.name}</td>
+      <td class="py-3.5 px-5 text-gray-400 text-sm">${s.items.length} item${s.items.length !== 1 ? 's' : ''}</td>
+      <td class="py-3.5 px-5 text-right font-medium mono text-gray-900">${fmt(s.total)}</td>
+      <td class="py-3.5 px-5 text-center"><span class="badge ${badgeCls} text-xs px-2.5 py-1 rounded-full font-medium">${badgeLabel}</span></td>
+      <td class="py-3.5 px-5">
+        <div class="flex items-center gap-1 justify-end">
+          <button onclick="viewSale('${s.id}')" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors">View</button>
+          <button onclick="toggleStatus('${s.id}')" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors">Toggle</button>
+          <button onclick="deleteSale('${s.id}')" class="px-2 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors delete-btn">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterSales(f, el) {
+  currentSaleFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active-chip', 'bg-gray-900', 'text-white', 'border-gray-900'));
+  el.classList.add('active-chip', 'bg-gray-900', 'text-white', 'border-gray-900');
+  renderSales();
+}
+
+function searchSales(q) { currentSaleSearch = q; renderSales(); }
+
+function viewSale(id) {
+  const s = db.sales.find(x => x.id === id);
+  const cust = getCustomer(s.customerId);
+  document.getElementById('saleViewTitle').textContent = 'Sale #' + id.toUpperCase();
+  document.getElementById('saleViewContent').innerHTML = `
+    <div class="space-y-3 mb-4">
+      <div class="flex justify-between text-sm"><span class="text-gray-400">Customer</span><span class="font-medium">${cust.name}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-gray-400">Date</span><span>${fmtDate(s.date)}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-gray-400">Status</span><span class="badge ${s.status==='done'?'badge-done':'badge-pend'} text-xs px-2.5 py-1 rounded-full font-medium">${s.status==='done'?'Done':'Pending'}</span></div>
+    </div>
+    <div class="border border-gray-100 rounded-xl overflow-hidden mb-4">
+      <table class="w-full text-sm">
+        <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left py-2.5 px-4 text-xs text-gray-400 font-normal">Product</th><th class="text-center py-2.5 px-4 text-xs text-gray-400 font-normal">Qty</th><th class="text-right py-2.5 px-4 text-xs text-gray-400 font-normal">Price</th><th class="text-right py-2.5 px-4 text-xs text-gray-400 font-normal">Total</th></tr></thead>
+        <tbody>${s.items.map(it=>`<tr class="border-b border-gray-50 last:border-0"><td class="py-2.5 px-4 text-gray-700">${it.name}</td><td class="py-2.5 px-4 text-center text-gray-500">${it.qty}</td><td class="py-2.5 px-4 text-right text-gray-500 mono">${fmt(it.price)}</td><td class="py-2.5 px-4 text-right font-medium mono">${fmt(it.qty*it.price)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="flex justify-between items-center font-semibold text-base">
+      <span class="text-gray-500">Total</span>
+      <span class="mono text-gray-900">${fmt(s.total)}</span>
+    </div>`;
+  document.getElementById('saleViewModal').classList.add('open');
+}
+
+function toggleStatus(id) {
+  const s = db.sales.find(x => x.id === id);
+  s.status = s.status === 'done' ? 'pending' : 'done';
+  renderSales();
+  showToast('Status updated');
+}
+
+function deleteSale(id) {
+  pendingDelete = { type: 'sale', id };
+  document.getElementById('deleteModalMsg').textContent = 'Sale #' + id.toUpperCase() + ' will be permanently deleted.';
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+// ========== NEW SALE ==========
+let lineItems = [];
+
+function initNewSale() {
+  lineItems = [];
+  document.getElementById('newSaleCustomer').innerHTML = '<option value="">Select customer...</option>' +
+    db.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('newSaleDate').value = today;
+  renderLineItems();
+  addLineItem();
+}
+
+function addLineItem() {
+  lineItems.push({ productId: '', qty: 1, price: 0 });
+  renderLineItems();
+}
+
+function renderLineItems() {
+  const tbody = document.getElementById('newSaleItems');
+  tbody.innerHTML = lineItems.map((item, i) => `
+    <tr class="border-b border-gray-50 last:border-0">
+      <td class="py-2.5 px-5">
+        <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white" onchange="onProductSelect(${i}, this.value)">
+          <option value="">Select product...</option>
+          ${db.products.map(p => `<option value="${p.id}" ${item.productId===p.id?'selected':''}>${p.name}</option>`).join('')}
+        </select>
+      </td>
+      <td class="py-2.5 px-5 w-24">
+        <input type="number" min="1" value="${item.qty}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 text-center" onchange="onQtyChange(${i}, this.value)">
+      </td>
+      <td class="py-2.5 px-5 text-right mono text-sm text-gray-600">${fmt(item.price)}</td>
+      <td class="py-2.5 px-5 text-right mono text-sm font-medium text-gray-900">${fmt(item.qty * item.price)}</td>
+      <td class="py-2.5 px-5 text-center">
+        <button onclick="removeLineItem(${i})" class="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors mx-auto delete-btn">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </td>
+    </tr>`).join('');
+  updateSaleTotal();
+}
+
+function onProductSelect(i, productId) {
+  const p = getProduct(productId);
+  lineItems[i].productId = productId;
+  lineItems[i].price = p ? p.price : 0;
+  renderLineItems();
+}
+
+function onQtyChange(i, val) {
+  lineItems[i].qty = Math.max(1, parseInt(val) || 1);
+  updateSaleTotal();
+}
+
+function removeLineItem(i) {
+  lineItems.splice(i, 1);
+  renderLineItems();
+}
+
+function updateSaleTotal() {
+  const total = lineItems.reduce((a, it) => a + it.qty * it.price, 0);
+  document.getElementById('newSaleTotal').textContent = fmt(total);
+}
+
+function saveSale() {
+  const customerId = document.getElementById('newSaleCustomer').value;
+  const date = document.getElementById('newSaleDate').value;
+  if (!customerId) { showToast('Please select a customer'); return; }
+  const validItems = lineItems.filter(it => it.productId && it.qty > 0);
+  if (!validItems.length) { showToast('Add at least one product'); return; }
+  const items = validItems.map(it => {
+    const p = getProduct(it.productId);
+    return { productId: it.productId, name: p.name, qty: it.qty, price: it.price };
+  });
+  const total = items.reduce((a, it) => a + it.qty * it.price, 0);
+  const sale = { id: uid('s'), customerId, date, items, total, status: 'done' };
+  db.sales.push(sale);
+  showToast('Sale saved — ' + fmt(total));
+  showPage('sales', document.querySelector('.nav-item:nth-child(2)'));
+}
+
+// ========== PRODUCTS ==========
+function renderProducts(filter) {
+  let products = filter
+    ? db.products.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()) || p.category.toLowerCase().includes(filter.toLowerCase()))
+    : db.products;
+  const grid = document.getElementById('productsGrid');
+  const empty = document.getElementById('productsEmpty');
+  if (!products.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  grid.innerHTML = products.map(p => `
+    <div class="product-card border border-gray-100 rounded-xl p-5 bg-white transition-colors">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex-1 mr-2">
+          <div class="text-sm font-medium text-gray-900 leading-snug">${p.name}</div>
+          <div class="text-xs text-gray-400 mt-0.5">${p.category}</div>
+        </div>
+        <div class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full whitespace-nowrap">Stock: ${p.stock}</div>
+      </div>
+      <div class="text-lg font-semibold text-gray-900 mono mb-4">${fmt(p.price)}</div>
+      <div class="flex gap-2">
+        <button onclick="openEditProduct('${p.id}')" class="edit-btn flex-1 py-2 border border-gray-200 rounded-lg text-xs text-gray-500 hover:bg-green-50 transition-colors flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
+          Edit
+        </button>
+        <button onclick="deleteProduct('${p.id}')" class="delete-btn flex-1 py-2 border border-gray-200 rounded-lg text-xs text-gray-500 transition-colors flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function searchProducts(q) { renderProducts(q); }
+
+function openAddProduct() {
+  document.getElementById('productModalTitle').textContent = 'Add Product';
+  document.getElementById('editProductId').value = '';
+  document.getElementById('productName').value = '';
+  document.getElementById('productPrice').value = '';
+  document.getElementById('productCategory').value = '';
+  document.getElementById('productStock').value = '';
+  document.getElementById('productModal').classList.add('open');
+}
+
+function openEditProduct(id) {
+  const p = getProduct(id);
+  document.getElementById('productModalTitle').textContent = 'Edit Product';
+  document.getElementById('editProductId').value = id;
+  document.getElementById('productName').value = p.name;
+  document.getElementById('productPrice').value = p.price;
+  document.getElementById('productCategory').value = p.category;
+  document.getElementById('productStock').value = p.stock;
+  document.getElementById('productModal').classList.add('open');
+}
+
+function saveProduct() {
+  const id = document.getElementById('editProductId').value;
+  const name = document.getElementById('productName').value.trim();
+  const price = parseFloat(document.getElementById('productPrice').value);
+  const category = document.getElementById('productCategory').value.trim();
+  const stock = parseInt(document.getElementById('productStock').value) || 0;
+  if (!name || isNaN(price)) { showToast('Please fill all required fields'); return; }
+  if (id) {
+    const p = getProduct(id);
+    Object.assign(p, { name, price, category, stock });
+    showToast('Product updated');
+  } else {
+    db.products.push({ id: uid('p'), name, price, category, stock });
+    showToast('Product added');
+  }
+  closeModal('productModal');
+  renderProducts();
+}
+
+function deleteProduct(id) {
+  pendingDelete = { type: 'product', id };
+  const p = getProduct(id);
+  document.getElementById('deleteModalMsg').textContent = '"' + p.name + '" will be permanently deleted.';
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+// ========== CUSTOMERS ==========
+function renderCustomers(filter) {
+  let customers = filter
+    ? db.customers.filter(c => c.name.toLowerCase().includes(filter.toLowerCase()) || c.phone.includes(filter) || c.email.toLowerCase().includes(filter.toLowerCase()))
+    : db.customers;
+  const tbody = document.getElementById('customersTable');
+  const empty = document.getElementById('customersEmpty');
+  if (!customers.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  tbody.innerHTML = customers.map(c => {
+    const custSales = db.sales.filter(s => s.customerId === c.id);
+    const totalPurchased = custSales.reduce((a, s) => a + s.total, 0);
+    const initials = c.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    return `<tr class="customer-row border-b border-gray-50 last:border-0">
+      <td class="py-3.5 px-5">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-medium text-gray-600 flex-shrink-0">${initials}</div>
+          <span class="font-medium text-gray-800">${c.name}</span>
+        </div>
+      </td>
+      <td class="py-3.5 px-5 text-gray-500 text-sm mono">${c.phone}</td>
+      <td class="py-3.5 px-5 text-gray-400 text-sm">${c.email}</td>
+      <td class="py-3.5 px-5 text-right font-medium mono text-gray-900">${fmt(totalPurchased)}</td>
+      <td class="py-3.5 px-5 text-right text-gray-500">${custSales.length}</td>
+      <td class="py-3.5 px-5">
+        <div class="flex items-center gap-1 justify-end">
+          <button onclick="openEditCustomer('${c.id}')" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors">Edit</button>
+          <button onclick="deleteCustomer('${c.id}')" class="px-2 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function searchCustomers(q) { renderCustomers(q); }
+
+function openAddCustomer() {
+  document.getElementById('customerModalTitle').textContent = 'Add Customer';
+  document.getElementById('editCustomerId').value = '';
+  document.getElementById('customerName').value = '';
+  document.getElementById('customerPhone').value = '';
+  document.getElementById('customerEmail').value = '';
+  document.getElementById('customerModal').classList.add('open');
+}
+
+function openEditCustomer(id) {
+  const c = db.customers.find(x => x.id === id);
+  document.getElementById('customerModalTitle').textContent = 'Edit Customer';
+  document.getElementById('editCustomerId').value = id;
+  document.getElementById('customerName').value = c.name;
+  document.getElementById('customerPhone').value = c.phone;
+  document.getElementById('customerEmail').value = c.email;
+  document.getElementById('customerModal').classList.add('open');
+}
+
+function saveCustomer() {
+  const id = document.getElementById('editCustomerId').value;
+  const name = document.getElementById('customerName').value.trim();
+  const phone = document.getElementById('customerPhone').value.trim();
+  const email = document.getElementById('customerEmail').value.trim();
+  if (!name) { showToast('Name is required'); return; }
+  if (id) {
+    const c = db.customers.find(x => x.id === id);
+    Object.assign(c, { name, phone, email });
+    showToast('Customer updated');
+  } else {
+    db.customers.push({ id: uid('c'), name, phone, email });
+    showToast('Customer added');
+  }
+  closeModal('customerModal');
+  renderCustomers();
+}
+
+function deleteCustomer(id) {
+  pendingDelete = { type: 'customer', id };
+  const c = db.customers.find(x => x.id === id);
+  document.getElementById('deleteModalMsg').textContent = '"' + c.name + '" will be permanently deleted.';
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+// ========== REPORTS ==========
+function initReports() {
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('reportStart').value = `${y}-${m}-01`;
+  document.getElementById('reportEnd').value = now.toISOString().split('T')[0];
+  generateReport();
+}
+
+function generateReport() {
+  const start = document.getElementById('reportStart').value;
+  const end = document.getElementById('reportEnd').value;
+  const type = document.getElementById('reportType').value;
+  const filteredSales = db.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+
+  document.getElementById('reportMeta').textContent = `${filteredSales.length} orders • ${start ? fmtDate(start) : '—'} to ${end ? fmtDate(end) : '—'}`;
+
+  const metricsEl = document.getElementById('reportMetrics');
+  const totalRev = filteredSales.reduce((a, s) => a + s.total, 0);
+  const avgOrder = filteredSales.length ? Math.round(totalRev / filteredSales.length) : 0;
+  const doneCount = filteredSales.filter(s => s.status === 'done').length;
+  metricsEl.innerHTML = `
+    <div class="border border-gray-100 rounded-xl p-4"><div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">Total revenue</div><div class="text-xl font-semibold mono">${fmt(totalRev)}</div></div>
+    <div class="border border-gray-100 rounded-xl p-4"><div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">Avg order value</div><div class="text-xl font-semibold mono">${fmt(avgOrder)}</div></div>
+    <div class="border border-gray-100 rounded-xl p-4"><div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">Completed orders</div><div class="text-xl font-semibold mono">${doneCount} / ${filteredSales.length}</div></div>`;
+
+  const headEl = document.getElementById('reportTableHead');
+  const bodyEl = document.getElementById('reportTableBody');
+  const emptyEl = document.getElementById('reportEmpty');
+
+  if (type === 'sales') {
+    headEl.innerHTML = `<tr class="border-b border-gray-100 bg-gray-50/60"><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Order</th><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Date</th><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Customer</th><th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Amount</th><th class="text-center py-3 px-5 text-xs text-gray-400 font-normal">Status</th></tr>`;
+    const rows = filteredSales.sort((a, b) => b.date.localeCompare(a.date));
+    if (!rows.length) { bodyEl.innerHTML = ''; emptyEl.classList.remove('hidden'); return; }
+    emptyEl.classList.add('hidden');
+    bodyEl.innerHTML = rows.map(s => `<tr class="table-row border-b border-gray-50 last:border-0"><td class="py-3 px-5 mono text-xs text-gray-400">#${s.id.toUpperCase()}</td><td class="py-3 px-5 text-sm text-gray-500">${fmtDate(s.date)}</td><td class="py-3 px-5 text-gray-700">${getCustomer(s.customerId).name}</td><td class="py-3 px-5 text-right mono font-medium">${fmt(s.total)}</td><td class="py-3 px-5 text-center"><span class="badge ${s.status==='done'?'badge-done':'badge-pend'} text-xs px-2.5 py-1 rounded-full font-medium">${s.status==='done'?'Done':'Pending'}</span></td></tr>`).join('');
+  } else if (type === 'products') {
+    headEl.innerHTML = `<tr class="border-b border-gray-100 bg-gray-50/60"><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Product</th><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Category</th><th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Units sold</th><th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Revenue</th></tr>`;
+    const prodMap = {};
+    filteredSales.forEach(s => s.items.forEach(it => {
+      if (!prodMap[it.productId]) prodMap[it.productId] = { name: it.name, category: '', units: 0, revenue: 0 };
+      prodMap[it.productId].units += it.qty;
+      prodMap[it.productId].revenue += it.qty * it.price;
+      const prod = getProduct(it.productId);
+      if (prod) prodMap[it.productId].category = prod.category;
+    }));
+    const rows = Object.values(prodMap).sort((a, b) => b.revenue - a.revenue);
+    if (!rows.length) { bodyEl.innerHTML = ''; emptyEl.classList.remove('hidden'); return; }
+    emptyEl.classList.add('hidden');
+    bodyEl.innerHTML = rows.map(p => `<tr class="table-row border-b border-gray-50 last:border-0"><td class="py-3 px-5 text-gray-800 font-medium">${p.name}</td><td class="py-3 px-5 text-gray-400 text-sm">${p.category}</td><td class="py-3 px-5 text-right mono text-gray-600">${p.units}</td><td class="py-3 px-5 text-right mono font-medium text-gray-900">${fmt(p.revenue)}</td></tr>`).join('');
+  } else if (type === 'customers') {
+    headEl.innerHTML = `<tr class="border-b border-gray-100 bg-gray-50/60"><th class="text-left py-3 px-5 text-xs text-gray-400 font-normal">Customer</th><th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Orders</th><th class="text-right py-3 px-5 text-xs text-gray-400 font-normal">Total spent</th></tr>`;
+    const custMap = {};
+    filteredSales.forEach(s => {
+      const c = getCustomer(s.customerId);
+      if (!custMap[s.customerId]) custMap[s.customerId] = { name: c.name, orders: 0, total: 0 };
+      custMap[s.customerId].orders++;
+      custMap[s.customerId].total += s.total;
+    });
+    const rows = Object.values(custMap).sort((a, b) => b.total - a.total);
+    if (!rows.length) { bodyEl.innerHTML = ''; emptyEl.classList.remove('hidden'); return; }
+    emptyEl.classList.add('hidden');
+    bodyEl.innerHTML = rows.map(c => `<tr class="table-row border-b border-gray-50 last:border-0"><td class="py-3 px-5 text-gray-800 font-medium">${c.name}</td><td class="py-3 px-5 text-right mono text-gray-500">${c.orders}</td><td class="py-3 px-5 text-right mono font-medium text-gray-900">${fmt(c.total)}</td></tr>`).join('');
+  }
+}
+
+function exportCSV() {
+  const type = document.getElementById('reportType').value;
+  const rows = [];
+  const start = document.getElementById('reportStart').value;
+  const end = document.getElementById('reportEnd').value;
+  const filteredSales = db.sales.filter(s => (!start || s.date >= start) && (!end || s.date <= end));
+
+  if (type === 'sales') {
+    rows.push(['Order ID', 'Date', 'Customer', 'Amount', 'Status']);
+    filteredSales.forEach(s => rows.push([s.id.toUpperCase(), s.date, getCustomer(s.customerId).name, s.total, s.status]));
+  } else if (type === 'products') {
+    rows.push(['Product', 'Category', 'Units Sold', 'Revenue']);
+    const pm = {};
+    filteredSales.forEach(s => s.items.forEach(it => {
+      if (!pm[it.productId]) pm[it.productId] = { name: it.name, cat: '', u: 0, r: 0 };
+      pm[it.productId].u += it.qty; pm[it.productId].r += it.qty * it.price;
+      const p = getProduct(it.productId); if (p) pm[it.productId].cat = p.category;
+    }));
+    Object.values(pm).forEach(p => rows.push([p.name, p.cat, p.u, p.r]));
+  } else {
+    rows.push(['Customer', 'Orders', 'Total Spent']);
+    const cm = {};
+    filteredSales.forEach(s => { const c = getCustomer(s.customerId); if (!cm[s.customerId]) cm[s.customerId] = { name: c.name, o: 0, t: 0 }; cm[s.customerId].o++; cm[s.customerId].t += s.total; });
+    Object.values(cm).forEach(c => rows.push([c.name, c.o, c.t]));
+  }
+
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `report-${type}-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exported');
+}
+
+// ========== DELETE CONFIRM ==========
+function confirmDelete() {
+  if (!pendingDelete) return;
+  const { type, id } = pendingDelete;
+  if (type === 'product') { db.products = db.products.filter(p => p.id !== id); renderProducts(); showToast('Product deleted'); }
+  if (type === 'customer') { db.customers = db.customers.filter(c => c.id !== id); renderCustomers(); showToast('Customer deleted'); }
+  if (type === 'sale') { db.sales = db.sales.filter(s => s.id !== id); renderSales(); showToast('Sale deleted'); }
+  pendingDelete = null;
+  closeModal('deleteModal');
+}
+
+// ========== MODAL ==========
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); }));
+
+// ========== GLOBAL SEARCH ==========
+function globalSearchFn(q) {
+  if (!q.trim()) return;
+  const ql = q.toLowerCase();
+  // search products
+  const prods = db.products.filter(p => p.name.toLowerCase().includes(ql));
+  const custs = db.customers.filter(c => c.name.toLowerCase().includes(ql) || c.phone.includes(ql));
+  const sales = db.sales.filter(s => getCustomer(s.customerId).name.toLowerCase().includes(ql) || s.id.toLowerCase().includes(ql));
+  if (prods.length) { showPage('products', document.querySelector('.nav-item:nth-child(4)')); searchProducts(q); }
+  else if (custs.length) { showPage('customers', document.querySelector('.nav-item:nth-child(5)')); searchCustomers(q); }
+  else if (sales.length) { showPage('sales', document.querySelector('.nav-item:nth-child(2)')); currentSaleSearch = q; renderSales(); }
+}
+
+// ========== PRINT ==========
+function printSale() { window.print(); }
+
+// ========== FILTER CHIPS STYLE ==========
+document.addEventListener('DOMContentLoaded', function() {
+  const today = new Date();
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  const dateStr = today.toLocaleDateString('en-IN', opts);
+  document.getElementById('todayDate').textContent = dateStr;
+  document.getElementById('dashDate').textContent = dateStr;
+
+  // Active chip style
+  const style = document.createElement('style');
+  style.textContent = '.active-chip { background: #111827 !important; color: #fff !important; border-color: #111827 !important; }';
+  document.head.appendChild(style);
+  document.querySelector('.filter-chip').classList.add('active-chip');
+
+  renderDashboard();
+  renderSales();
+  renderProducts();
+  renderCustomers();
+  initReports();
+});
+</script>
+</body>
+</html>
